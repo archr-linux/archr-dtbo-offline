@@ -24,14 +24,19 @@ trap 'rm -rf "$WORK"' EXIT
 cp -r "$SRC" "$WORK/src"
 
 exe=archr-overlay
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=archr-overlay.exe ;; esac
+strip=""
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) exe=archr-overlay.exe ;;
+  # The runner's Python carries debug symbols: 20 MB unstripped, 8 stripped.
+  Linux) strip=--strip ;;
+esac
 
 (
   cd "$WORK/src"
   # The engine goes in twice: compiled, as the module the front end
   # imports, and as a plain file, so --version can hash the exact source.
   "$PY" -m PyInstaller --noconfirm --clean --onefile --console \
-    --name archr-overlay \
+    --name archr-overlay $strip \
     --hidden-import archr_dtbo --hidden-import fdt \
     --add-data "archr_dtbo.py:." \
     --add-data "archr-bases:archr-bases" \
