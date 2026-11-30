@@ -25,7 +25,7 @@ jobs:
             asset: ArchR-Overlay-Generator-Windows-x64.exe
           - os: ubuntu-22.04
             asset: ArchR-Overlay-Generator-Linux-x64
-          - os: macos-14
+          - os: macos-15
             asset: ArchR-Overlay-Generator-macOS-AppleSilicon
           - os: macos-15-intel
             asset: ArchR-Overlay-Generator-macOS-Intel
