@@ -92,6 +92,7 @@ T = {
             'soysauce': 'R36S Soysauce',
             'r36tmax': 'R36T / R36T Max (built-in Wi-Fi, SDIO)',
             'r36max2': 'R36Max2 (built-in Wi-Fi, USB)',
+            'g350': 'BatleXP G350',
             'rg351v': 'Anbernic RG351V',
             'other': 'Other / none of these',
         },
@@ -189,6 +190,7 @@ T = {
             'soysauce': 'R36S Soysauce',
             'r36tmax': 'R36T / R36T Max (Wi-Fi interno, SDIO)',
             'r36max2': 'R36Max2 (Wi-Fi interno, USB)',
+            'g350': 'BatleXP G350',
             'rg351v': 'Anbernic RG351V',
             'other': 'Outro / nenhum destes',
         },
@@ -286,6 +288,7 @@ T = {
             'soysauce': 'R36S Soysauce',
             'r36tmax': 'R36T / R36T Max (Wi-Fi interno, SDIO)',
             'r36max2': 'R36Max2 (Wi-Fi interno, USB)',
+            'g350': 'BatleXP G350',
             'rg351v': 'Anbernic RG351V',
             'other': 'Otro / ninguno de estos',
         },
@@ -383,6 +386,7 @@ T = {
             'soysauce': 'R36S Soysauce',
             'r36tmax': 'R36T / R36T Max (встроенный Wi-Fi, SDIO)',
             'r36max2': 'R36Max2 (встроенный Wi-Fi, USB)',
+            'g350': 'BatleXP G350',
             'rg351v': 'Anbernic RG351V',
             'other': 'Другая / ни одна из этих',
         },
@@ -460,13 +464,14 @@ NO = {'n', 'no', 'não', 'nao', 'н', 'нет', 'т'}
 
 # The models in the order the page lists them, and the option string each
 # one ends with: the page's buildOptsString(), flag for flag.
-MODELS = ['orig', 'clone', 'soysauce', 'r36tmax', 'r36max2', 'rg351v', 'other']
+MODELS = ['orig', 'clone', 'soysauce', 'r36tmax', 'r36max2', 'g350', 'rg351v', 'other']
 MODEL_FLAGS = {
     'orig': '-SDORIG',
     'clone': '-SDCLONE',
     'soysauce': '-SDORIG-NAm',
     'r36tmax': '-SDCLONE-RK915',
     'r36max2': '-SDCLONE-USBMUX',
+    'g350': '-SDORIG',
     'other': '',
 }
 

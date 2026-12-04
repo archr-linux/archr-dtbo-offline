@@ -2487,9 +2487,22 @@ def make_rg351v_dtbo(dt, args):
     return overlay.to_dtb()
 
 
+def alias_batlexp_joypad(dt, args):
+    """BatleXP G350 stock DTBs name the joypad /batlexp-joypad (driver
+    batlexp-joypad). The node has the odroidgo3-joypad layout: amux-a/b/en
+    gpios, button-adc-* and sw1..sw22 children with the same linux,code
+    values. Rename it so the R36S path reads it like any other vendor
+    joypad; the G350 is an R36S original board otherwise."""
+    if dt.exist_node('/odroidgo3-joypad') or not dt.exist_node('/batlexp-joypad'):
+        return
+    dt.get_node('/batlexp-joypad').set_name('odroidgo3-joypad')
+    args['logger'].info("BatleXP joypad read as /odroidgo3-joypad")
+
+
 def make_dtbo(dtb_data, args):
     dt = fdt.parse_dtb(dtb_data)
     profile = 'rg351v' if 'SDRG351V' in args['flags'] else 'r36s'
+    alias_batlexp_joypad(dt, args)
 
     # Vendor DTB structural validation. Bails out early with a single
     # actionable message instead of crashing somewhere deep with a stack
