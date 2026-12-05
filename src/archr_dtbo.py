@@ -519,6 +519,26 @@ def copy_gpio_prop(dt, symbols, overlay, src_node, prop_name, ovl_target_path):
     return True
 
 
+# Every stock odroidgo3-joypad but batch 2551 sends TRIGGER_HAPPY1 from sw19
+# and TRIGGER_HAPPY5 from sw13, and our bases put SELECT on sw19 and FN on
+# sw13. Batch 2551 (the V05 2551 and the factory DTB of #44) swaps the two
+# nodes, wire and code together, so the wire of each code is the same as
+# everywhere else: copying by node name put SELECT on the FN wire.
+_TH1, _TH5 = 0x2c0, 0x2c4
+
+
+def _select_fn_swapped(jp):
+    """{'sw13': 'sw19', 'sw19': 'sw13'} when the stock DTB carries the
+    2551 swap, else {}."""
+    def code(name):
+        node = next((n for n in jp.nodes if n.name == name), None)
+        prop = node.get_property('linux,code') if node is not None else None
+        return prop.value if prop is not None else None
+    if code('sw19') == _TH5 and code('sw13') == _TH1:
+        return {'sw13': 'sw19', 'sw19': 'sw13'}
+    return {}
+
+
 def extract_joypad_wiring(dt, overlay, jp_ovl, args, symbols):
     """Propagate vendor-specific joypad wiring to the overlay:
       * amux-a-gpios, amux-b-gpios, amux-en-gpios  (root joypad node)
@@ -545,12 +565,16 @@ def extract_joypad_wiring(dt, overlay, jp_ovl, args, symbols):
             args['logger'].info(f"{prop} pin={data[1]} flags={data[2]} on {ovl_root}")
 
     # per-button gpios (sw1..sw22 etc.)
+    swapped = _select_fn_swapped(jp)
+    if swapped:
+        args['logger'].info("sw13/sw19 swapped in the stock DTB (batch 2551): "
+                            "SELECT and FN follow the stock linux,code")
     button_count = 0
     for sw_node in jp.nodes:
         name = sw_node.name
         if not name.startswith('sw'):
             continue
-        target = ovl_root + '/' + name
+        target = ovl_root + '/' + swapped.get(name, name)
         if copy_gpio_prop(dt, symbols, overlay, sw_node, 'gpios', target):
             button_count += 1
     if button_count:
