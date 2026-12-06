@@ -2522,7 +2522,8 @@ def alias_batlexp_joypad(dt, args):
     batlexp-joypad). The node has the odroidgo3-joypad layout: amux-a/b/en
     gpios, button-adc-* and sw1..sw22 children with the same linux,code
     values. Rename it so the R36S path reads it like any other vendor
-    joypad; the G350 is an R36S original board otherwise."""
+    joypad. (Only for the R36S profiles; the G350 itself takes SDG350, a
+    panel-only overlay on its own DTB.)"""
     if dt.exist_node('/odroidgo3-joypad') or not dt.exist_node('/batlexp-joypad'):
         return
     dt.get_node('/batlexp-joypad').set_name('odroidgo3-joypad')
