@@ -2483,20 +2483,26 @@ def _root_compatible(dt):
 RG351V_PANEL_PATH = '/dsi@ff450000/panel@0'
 
 
-def make_rg351v_dtbo(dt, args):
+def make_rg351v_dtbo(dt, args, board='RG351V'):
     """Panel-only overlay for the Anbernic RG351V. The base DTB already
     wires reset-gpios, backlight and the vcc_lcd supplies of panel@0, and
     has its own input and audio, so the overlay only swaps the panel to
     the generic driver and hands it the vendor's description. No joypad,
     adc-keys, pinctrl or GPIO fixups: the R36S labels they rely on do not
-    exist in this base."""
+    exist in this base.
+
+    The BatleXP G350 (board='G350') goes the same way: it is a clone-type
+    board that boots the clone image with its own DTB
+    (rk3326-batlexp-g350.dtb, extlinux.conf.g350), which has its joypad,
+    volume keys and audio; only the screen differs between batches, so the
+    overlay carries the panel of the vendor DTB."""
     symbols = dt.get_node('__symbols__')
     panelpath = symbols.get_property('dsi').value + '/panel@0'
     if panelpath != RG351V_PANEL_PATH:
         raise RuntimeError(
-            f"Your DTB puts the panel at `{panelpath}`, but the RG351V base "
+            f"Your DTB puts the panel at `{panelpath}`, but the {board} base "
             f"has it at `{RG351V_PANEL_PATH}`. This does not look like an "
-            f"RK3326 RG351V DTB.")
+            f"RK3326 {board} DTB.")
     pdesc = [l for l in panel_to_desc(dt.get_node(panelpath), args) if l != '']
 
     overlay = fdt.FDT()
@@ -2507,7 +2513,7 @@ def make_rg351v_dtbo(dt, args):
     for deg in ('90', '180', '270'):
         if 'DR' + deg in args['flags']:
             overlay.set_property('rotation', int(deg), path=panel_ovl.path + '/__overlay__')
-    args['logger'].info("RG351V: panel-only overlay on " + RG351V_PANEL_PATH)
+    args['logger'].info(board + ": panel-only overlay on " + RG351V_PANEL_PATH)
     return overlay.to_dtb()
 
 
@@ -2537,6 +2543,8 @@ def make_dtbo(dtb_data, args):
 
     if profile == 'rg351v':
         return make_rg351v_dtbo(dt, args)
+    if 'SDG350' in args['flags']:
+        return make_rg351v_dtbo(dt, args, board='G350')
 
     symbols = dt.get_node('__symbols__')
 
