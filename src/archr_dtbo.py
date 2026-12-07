@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-11-29.clone-pad-id'
+ARCHR_DTBO_VERSION = '2026-12-07.leds-unverified'
 
 
 
@@ -1189,7 +1189,10 @@ def mirror_clone_leds(base_dt, user_dt, overlay, ctx, args):
     through dtc, which renumbers phandles without fixing nonstandard
     gpio props, so the vendor phandle is only trusted when it resolves
     to a real gpio controller; anything else logs BROKEN-VENDOR and
-    keeps the base default."""
+    keeps the base default.
+    A vendor DTB with no LED wiring at all (G80CA v1.3 Panel 8) leaves the
+    base pins unconfirmed: the overlay marks gpio-leds with
+    archr,leds-unverified and archr-leds offers no LED option there."""
     if _root_model(base_dt) != 'R36S Clone':
         return
     leds_ovl = ctx.get('cloneled_ovl_path')
@@ -1199,10 +1202,18 @@ def mirror_clone_leds(base_dt, user_dt, overlay, ctx, args):
     base_symbols = _node_or_none(base_dt, '/__symbols__')
     if user_symbols is None or base_symbols is None:
         return
+
+    def unverified(why):
+        args['logger'].info(f"gap[NO-VENDOR] leds: {why}; LED options hidden "
+                            "(archr,leds-unverified)")
+        overlay.set_property('archr,leds-unverified', None, path=leds_ovl)
+
     batt = _node_or_none(user_dt, _CLONE_BATTERY_PATH)
     if batt is None:
-        args['logger'].info(f"gap[NO-VENDOR] leds: vendor lacks {_CLONE_BATTERY_PATH}")
+        unverified(f"vendor lacks {_CLONE_BATTERY_PATH}")
         return
+    if all(_prop_or_none(batt, src_prop) is None for src_prop, _, _ in _CLONE_LED_MAP):
+        unverified("vendor battery node has no LED wiring")
 
     for src_prop, base_led_path, led_name in _CLONE_LED_MAP:
         vp = _prop_or_none(batt, src_prop)
