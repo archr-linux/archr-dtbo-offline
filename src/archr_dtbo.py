@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-07.leds-unverified'
+ARCHR_DTBO_VERSION = '2026-12-09.rgb10x-base'
 
 
 
@@ -462,8 +462,9 @@ def clone_pad_identity(overlay, jp_ovl, args):
 
 def swap_a_b(overlay, jp_ovl, args):
     root = jp_ovl.path + '/__overlay__'
-    overlay.set_property('linux,code', _BTN_SOUTH, path=root + '/sw5')
-    overlay.set_property('linux,code', _BTN_EAST, path=root + '/sw6')
+    a, b = ('a', 'b') if boots_rgb10x(args) else ('sw5', 'sw6')
+    overlay.set_property('linux,code', _BTN_SOUTH, path=root + '/' + a)
+    overlay.set_property('linux,code', _BTN_EAST, path=root + '/' + b)
     args['logger'].info(f"A and B swapped on {root}")
 
 
@@ -539,6 +540,21 @@ def _select_fn_swapped(jp):
     return {}
 
 
+# The RGB10X base (retrogame_joypad_s2_f1.dtsi) names its buttons by
+# function. Our sw names follow the R36S base, the same function on every
+# ArchR base; this table goes by linux,code (tests check it against both
+# bases). A stock sw node outside it is left out: an overlay node the base
+# does not have becomes a button without linux,code, and one such child
+# fails the whole joypad probe with -EINVAL (issue #88).
+_SW_TO_RETROGAME = {
+    'sw1': 'up', 'sw2': 'down', 'sw3': 'left', 'sw4': 'right',
+    'sw5': 'a', 'sw6': 'b', 'sw7': 'y', 'sw8': 'x',
+    'sw11': 'thumbl', 'sw12': 'thumbr', 'sw13': 'mode',
+    'sw15': 'tl', 'sw16': 'tr',
+    'sw19': 'select', 'sw20': 'tr2', 'sw21': 'tl2', 'sw22': 'start',
+}
+
+
 def extract_joypad_wiring(dt, overlay, jp_ovl, args, symbols):
     """Propagate vendor-specific joypad wiring to the overlay:
       * amux-a-gpios, amux-b-gpios, amux-en-gpios  (root joypad node)
@@ -570,11 +586,18 @@ def extract_joypad_wiring(dt, overlay, jp_ovl, args, symbols):
         args['logger'].info("sw13/sw19 swapped in the stock DTB (batch 2551): "
                             "SELECT and FN follow the stock linux,code")
     button_count = 0
+    rgb10x = boots_rgb10x(args)
     for sw_node in jp.nodes:
         name = sw_node.name
         if not name.startswith('sw'):
             continue
-        target = ovl_root + '/' + swapped.get(name, name)
+        name = swapped.get(name, name)
+        if rgb10x:
+            if name not in _SW_TO_RETROGAME:
+                args['logger'].warning(f"joypad {name}: no such button on the RGB10X base, left out")
+                continue
+            name = _SW_TO_RETROGAME[name]
+        target = ovl_root + '/' + name
         if copy_gpio_prop(dt, symbols, overlay, sw_node, 'gpios', target):
             button_count += 1
     if button_count:
@@ -824,7 +847,18 @@ ARCHR_BASE_DTBS = {
     'orig':     'rk3326-gameconsole-r36s.dtb',
     'clone':    'rk3326-gameconsole-eeclone.dtb',
     'soysauce': 'rk3326-gameconsole-soysauce.dtb',
+    'rgb10x':   'rk3326-powkiddy-rgb10x.dtb',
 }
+
+
+def boots_rgb10x(args):
+    """B10X: the console boots rk3326-powkiddy-rgb10x.dtb. The clone
+    image's boot.scr loads it for a hwid ADC of 140-190, which is where the
+    R36H (board HL-R36H-V21, ADC 165-166, issue #88) reads; the kernel then
+    says `Machine model: Powkiddy RGB10X`. That base names its buttons up,
+    a, b..., has a single sound card (rk817-sound) and its own pad identity,
+    so the overlay is built for it instead of the eeclone base."""
+    return 'B10X' in args.get('flags', [])
 
 
 def load_base_dtb(args):
@@ -833,7 +867,9 @@ def load_base_dtb(args):
     to the pre-Tier-4 behaviour (everything still works, just without the
     mirror pass)."""
     flags = args.get('flags', [])
-    if 'SDCLONE' in flags:
+    if 'B10X' in flags:
+        key = 'rgb10x'
+    elif 'SDCLONE' in flags:
         key = 'clone'
     elif 'SDORIG' in flags:
         # Soysauce variant is dispatched by generator.sh as SDORIG-NAm.
@@ -2781,7 +2817,10 @@ def make_dtbo(dtb_data, args):
         jp_ovl.set_property('invert-absry', 1)
         args['logger'].info(f"invert right stick on {jp_ovl.path}")
 
-    if 'SDCLONE' in args['flags']:
+    # The RGB10X pad keeps its own identity (retrogame_joypad_s1_f2, vendor
+    # 0x484b): gamecontrollerdb and RetroArch carry lines for it. Vendor 1
+    # gave it a GUID with no SDL line, and SDL took B for A (issue #88).
+    if 'SDCLONE' in args['flags'] and not boots_rgb10x(args):
         clone_pad_identity(overlay, jp_ovl, args)
 
     if 'ABs' in args['flags']:
@@ -2927,7 +2966,15 @@ def make_dtbo(dtb_data, args):
         # clone boards default to amplified.
         force_no_amp = ('NAm' in args['flags'])
 
-        if force_no_amp:
+        if boots_rgb10x(args):
+            # The RGB10X base has a single card, rk817-sound, with the
+            # speaker on SPKO. The amplified and simple variants exist only
+            # on the eeclone base: enabling one there makes an empty node,
+            # and turning rk817-sound off left no card (issue #88). The
+            # hp-det pin follows the stock DTB through the mirror pass.
+            rk817_path = None
+            args['logger'].info("audio: RGB10X base, keeping its rk817-sound card (speaker on SPKO)")
+        elif force_no_amp:
             # NAm boards (Y3506 Soysauce) drive the loudspeaker through the
             # rk817 external amplifier gated by the codec's spk-ctl-gpios
             # (use_ext_amplifier), NOT the class-D SPKO. The base rk817-sound
