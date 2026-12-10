@@ -1022,12 +1022,15 @@ def _describe_words(prop):
 
 def _use_vendor(args, key, what, base_value, vendor_value):
     """Record a divergence and say whether the stock value goes in."""
-    args.setdefault('divergences', []).append({
+    entry = {
         'key': key,
         'what': what,
         'base': base_value if base_value is not None else '(not set)',
         'vendor': vendor_value if vendor_value is not None else '(not set)',
-    })
+    }
+    if key == 'cpu-opp' and args.get('cpu_suggest'):
+        entry['suggest'] = args['cpu_suggest']
+    args.setdefault('divergences', []).append(entry)
     if key in args.get('keep_base', ()):
         args['logger'].info(f"gap[KEPT-BASE] {key}: the ArchR value stays, as chosen")
         return False
@@ -1563,9 +1566,11 @@ def _cpu_opp_row(args, base, base_top, top):
     base_desc = f"up to {base_top // 1000000} MHz"
     if max(base) > base_top:
         base_desc += f" ({max(base) // 1000000} MHz with overclock)"
-    args.setdefault('divergences', []).append({
-        'key': 'cpu-opp', 'what': 'CPU top speed',
-        'base': base_desc, 'vendor': f"up to {top // 1000000} MHz"})
+    entry = {'key': 'cpu-opp', 'what': 'CPU top speed',
+             'base': base_desc, 'vendor': f"up to {top // 1000000} MHz"}
+    if args.get('cpu_suggest'):
+        entry['suggest'] = args['cpu_suggest']
+    args.setdefault('divergences', []).append(entry)
 
 
 def _cpu_opp_safe(base, base_table, root, overlay, args):
@@ -2641,6 +2646,10 @@ def make_dtbo(dtb_data, args):
     overlay.set_property('compatible', 'archr,generic-dsi', path=panel_ovl_path)
     overlay.set_property('panel_description', pdesc, path=panel_ovl_path)
     if is_r46h_panel(panel):
+        # Issue #93: an R45H-V22 froze at 1416/1512 MHz and ran at 1296 MHz
+        # (DDR at 666 MHz); another owner only got a picture with Safe. The
+        # page pre-selects Safe on this panel; the owner can still pick faster.
+        args['cpu_suggest'] = 'safe'
         overlay.set_property('archr,init-in-video-mode', None, path=panel_ovl_path)
         # Its Wi-Fi hangs off LDO9, which the vendor DTB does not declare.
         overlay.set_property('regulator-name', 'vcc_wifi', path=ctx['wifi_ldo_ovl_path'])
