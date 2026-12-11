@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-09.rgb10x-base'
+ARCHR_DTBO_VERSION = '2026-12-11.r36xx-wifi-ldo9'
 
 
 
@@ -1399,6 +1399,16 @@ def mirror_pmic_int(base_dt, user_dt, overlay, ctx, args):
 _WIFI_LDO = '/i2c@ff180000/pmic@20/regulators/LDO_REG9'
 
 
+def set_wifi_ldo9(overlay, ctx):
+    """LDO9 always on at 3.3 V as vcc_wifi (R45H/R46H panel, WL9 flag)."""
+    path = ctx['wifi_ldo_ovl_path']
+    overlay.set_property('regulator-name', 'vcc_wifi', path=path)
+    overlay.set_property('regulator-min-microvolt', [R46H_WIFI_UV], path=path)
+    overlay.set_property('regulator-max-microvolt', [R46H_WIFI_UV], path=path)
+    overlay.set_property('regulator-always-on', None, path=path)
+    overlay.set_property('regulator-boot-on', None, path=path)
+
+
 def mirror_wifi_ldo(base_dt, user_dt, overlay, ctx, args):
     """Keep the vendor's always-on Wi-Fi LDO on, at the vendor voltage."""
     target = ctx.get('wifi_ldo_ovl_path')
@@ -2652,13 +2662,16 @@ def make_dtbo(dtb_data, args):
         args['cpu_suggest'] = 'safe'
         overlay.set_property('archr,init-in-video-mode', None, path=panel_ovl_path)
         # Its Wi-Fi hangs off LDO9, which the vendor DTB does not declare.
-        overlay.set_property('regulator-name', 'vcc_wifi', path=ctx['wifi_ldo_ovl_path'])
-        overlay.set_property('regulator-min-microvolt', [R46H_WIFI_UV], path=ctx['wifi_ldo_ovl_path'])
-        overlay.set_property('regulator-max-microvolt', [R46H_WIFI_UV], path=ctx['wifi_ldo_ovl_path'])
-        overlay.set_property('regulator-always-on', None, path=ctx['wifi_ldo_ovl_path'])
-        overlay.set_property('regulator-boot-on', None, path=ctx['wifi_ldo_ovl_path'])
+        set_wifi_ldo9(overlay, ctx)
         args['logger'].info("R45H/R46H: init in video mode (needs linux 26+), "
                             "LDO9 on at 3.3 V for Wi-Fi")
+    if 'WL9' in args['flags']:
+        # Issue #101 (R36XX-V31): the same case on boards whose stock DTB
+        # ("fix by lxc", shared by many clones) has no LDO9 node at all; the
+        # vendor bootloader leaves it on, ours does not. Opt-in only: on
+        # other boards LDO9 feeds a camera or 1.1-1.5 V logic.
+        set_wifi_ldo9(overlay, ctx)
+        args['logger'].info("WL9: LDO9 on at 3.3 V for the built-in Wi-Fi")
     if 'DR90' in args['flags']:
         overlay.set_property('rotation', 90, path=panel_ovl_path)
     elif 'DR180' in args['flags']:
