@@ -117,6 +117,7 @@ T = {
         'q_otg': 'Does a Wi-Fi dongle in the USB port not turn on?\n(if the console then vibrates non-stop, answer No next time)',
         'q_cpu': 'Does the console not start (light on, screen dark), restart or freeze?\n(uses the safe processor speed, 1296 MHz)',
         'rg351v_note': 'RG351V: only the screen comes from the overlay, so only the rotation is asked.',
+        'soysauce_note': 'R36S Soysauce: if you flash with balenaEtcher, Rufus or any tool other than the Arch R Flasher, also copy extlinux/extlinux.conf.soysauce over extlinux/extlinux.conf on the boot partition. Without it the console starts with the R36S device tree and the screen stays black. The Flasher does this for you.',
         'g350_note': 'BatleXP G350: flash the CLONE image. The overlay carries only the screen; in the boot partition copy extlinux/extlinux.conf.g350 over extlinux/extlinux.conf (images before 20261207: get rk3326-batlexp-g350.dtb and extlinux.conf.g350 at arch-r.io/g350/). Only the rotation is asked.',
         's4': 'Creating the file',
         'working': 'Working...',
@@ -217,6 +218,7 @@ T = {
         'q_otg': 'Um adaptador Wi-Fi na porta USB não liga?\n(se o console passar a vibrar sem parar, responda Não da próxima vez)',
         'q_cpu': 'O console não liga (luz acesa, tela apagada), reinicia ou trava?\n(usa a velocidade segura do processador, 1296 MHz)',
         'rg351v_note': 'RG351V: o overlay leva só a tela, então só a rotação é perguntada.',
+        'soysauce_note': 'R36S Soysauce: se gravar com o balenaEtcher, o Rufus ou outro programa que não seja o Arch R Flasher, copie também extlinux/extlinux.conf.soysauce por cima de extlinux/extlinux.conf na partição de boot. Sem isso o console liga com o device tree do R36S e a tela fica preta. O Flasher faz isso sozinho.',
         'g350_note': 'BatleXP G350: grave a imagem CLONE. O overlay leva só a tela; na partição de boot copie extlinux/extlinux.conf.g350 por cima de extlinux/extlinux.conf (imagens antes de 20261207: baixe rk3326-batlexp-g350.dtb e extlinux.conf.g350 em arch-r.io/g350/). Só a rotação é perguntada.',
         's4': 'Criando o arquivo',
         'working': 'Trabalhando...',
@@ -317,6 +319,7 @@ T = {
         'q_otg': '¿Un adaptador Wi-Fi en el puerto USB no enciende?\n(si la consola luego vibra sin parar, responde No la próxima vez)',
         'q_cpu': '¿La consola no arranca (luz encendida, pantalla negra), se reinicia o se congela?\n(usa la velocidad segura del procesador, 1296 MHz)',
         'rg351v_note': 'RG351V: el overlay lleva solo la pantalla, así que solo se pregunta la rotación.',
+        'soysauce_note': 'R36S Soysauce: si grabas con balenaEtcher, Rufus u otro programa que no sea el Arch R Flasher, copia también extlinux/extlinux.conf.soysauce sobre extlinux/extlinux.conf en la partición de arranque. Sin eso la consola arranca con el device tree del R36S y la pantalla queda negra. El Flasher lo hace por ti.',
         'g350_note': 'BatleXP G350: graba la imagen CLONE. El overlay lleva solo la pantalla; en la partición de arranque copia extlinux/extlinux.conf.g350 sobre extlinux/extlinux.conf (imágenes antes de 20261207: descarga rk3326-batlexp-g350.dtb y extlinux.conf.g350 en arch-r.io/g350/). Solo se pregunta la rotación.',
         's4': 'Creando el archivo',
         'working': 'Trabajando...',
@@ -417,6 +420,7 @@ T = {
         'q_otg': 'Wi-Fi адаптер в порту USB не включается?\n(если консоль потом вибрирует без остановки, в следующий раз ответьте Нет)',
         'q_cpu': 'Консоль не запускается (индикатор горит, экран чёрный), перезагружается\nили зависает? (безопасная частота процессора, 1296 МГц)',
         'rg351v_note': 'RG351V: оверлей содержит только экран, поэтому спрашивается только поворот.',
+        'soysauce_note': 'R36S Soysauce: если вы записываете через balenaEtcher, Rufus или другую программу, а не Arch R Flasher, также скопируйте extlinux/extlinux.conf.soysauce поверх extlinux/extlinux.conf в загрузочном разделе. Без этого консоль запускается с device tree R36S и экран остаётся чёрным. Flasher делает это сам.',
         'g350_note': 'BatleXP G350: запишите образ CLONE. Оверлей содержит только экран; в загрузочном разделе скопируйте extlinux/extlinux.conf.g350 поверх extlinux/extlinux.conf (образы до 20261207: скачайте rk3326-batlexp-g350.dtb и extlinux.conf.g350 на arch-r.io/g350/). Спрашивается только поворот.',
         's4': 'Создание файла',
         'working': 'Работаю...',
@@ -880,7 +884,7 @@ def step_options(term, model):
     """The answers, as keyword arguments of build_opts(), plus safe_cpu."""
     term.title(term.t('step', n=3) + ' - ' + term.t('s3'))
     answers = {}
-    if model in ('rg351v', 'g350'):
+    if model in ('rg351v', 'g350', 'soysauce'):
         term.say(term.t(model + '_note'))
     if term.yes_no(term.t('s3_default'), True):
         return answers, False
