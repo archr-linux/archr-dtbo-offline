@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-11.r36xx-wifi-ldo9'
+ARCHR_DTBO_VERSION = '2026-12-19.sd2-clock'
 
 
 
@@ -1065,6 +1065,7 @@ _DIVERGENCE_WHAT = {
     'abs_ry-p-tuning': 'Right stick range, Y+ side',
     'abs_ry-n-tuning': 'Right stick range, Y- side',
     'spk-ctl-gpios': 'Speaker amplifier pin',
+    'sd2-clock': 'Second card slot top speed',
 }
 
 
@@ -1721,6 +1722,43 @@ def mirror_slot(base_dt, user_dt, overlay, slot_label, base_path,
             args['logger'].info(f"gap[CLOSED] {slot_label}/{name}=<bool>")
 
 
+def mirror_sd2_clock(base_dt, user_dt, overlay, args):
+    """Second card slot (&sdio, ff380000): never faster than the stock DTB.
+
+    The original base runs it at 150 MHz like the R36S, but clone boards
+    whose vendor set 100 MHz retune, time out and stall at 150 (#105). Only
+    a lower stock clock goes in: a higher one would push a slot past the
+    speed our base was validated at."""
+    user_node = None
+    for path in ('/dwmmc@ff380000', '/mmc@ff380000'):
+        user_node = _node_or_none(user_dt, path)
+        if user_node is not None:
+            break
+    if user_node is None:
+        args['logger'].info("gap[NO-VENDOR] sd2-clock: vendor has no second card slot")
+        return
+    if any(_prop_or_none(user_node, p) is not None for p in ('non-removable', 'supports-sdio')):
+        args['logger'].info("gap[NO-VENDOR] sd2-clock: the vendor wires that slot to an SDIO module")
+        return
+    vp = _prop_or_none(user_node, 'max-frequency')
+    base_sdio = _prop_or_none(_node_or_none(base_dt, '/__symbols__'), 'sdio')
+    base_node = _node_or_none(base_dt, base_sdio.value) if base_sdio else None
+    bp = _prop_or_none(base_node, 'max-frequency') if base_node else None
+    if vp is None or bp is None:
+        args['logger'].info("gap[NO-VENDOR] sd2-clock: no clock on one side, base default kept")
+        return
+    vendor_hz, base_hz = vp.data[0], bp.data[0]
+    if vendor_hz >= base_hz:
+        args['logger'].info(f"gap[SAME] sd2-clock: stock {vendor_hz} Hz, base {base_hz} Hz kept")
+        return
+    if not _use_vendor(args, 'sd2-clock', 'Second card slot top speed',
+                       f"{base_hz // 1000000} MHz", f"{vendor_hz // 1000000} MHz"):
+        return
+    sd = add_overlay(overlay, '&sdio')
+    overlay.set_property('max-frequency', vendor_hz, path=sd.path + '/__overlay__')
+    args['logger'].info(f"gap[CLOSED] sd2-clock: second slot capped at {vendor_hz} Hz like the stock DTB")
+
+
 def mirror_anti_gap(base_dt, user_dt, overlay, ctx, args):
     """Run the mirror pass for every known slot. ctx carries pre-allocated
     overlay fragments so we write into them instead of opening duplicates."""
@@ -1799,6 +1837,9 @@ def mirror_anti_gap(base_dt, user_dt, overlay, ctx, args):
 
     # --- CPU top speed slot ---
     mirror_cpu_opp(base_dt, user_dt, overlay, ctx, args)
+
+    # --- second card slot clock ---
+    mirror_sd2_clock(base_dt, user_dt, overlay, args)
 
 
 # ============================================================================
