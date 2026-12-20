@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-19.sd2-clock'
+ARCHR_DTBO_VERSION = '2026-12-20.panel4-60hz'
 
 
 
@@ -102,6 +102,14 @@ def _init_prefix(panel, n=3):
 # 80/60/60 stays black. Validated on an R45H-V22 (2026-11-25), together
 # with LDO9 at 3.3 V always on for its Wi-Fi. Needs linux 26 or newer.
 R46H_INIT = ['ee01', 'ea07', 'eb12']
+# Issue #111: the R36S "Panel 4" DTB names a 58 MHz, 1440x515 mode "60Hz"
+# (its 50Hz and 75Hz modes are the same numbers): it runs at 78.2 Hz, and
+# games tied to 60 Hz stutter. dArkOS-SEN and AeolusUX ship this 59.94 Hz
+# mode for the panel, and the reporter's console runs it; it becomes the
+# default and the factory mode stays as an extra one.
+PANEL4_FACTORY = (58000, [640, 300, 200, 300], [480, 17, 5, 13])
+PANEL4_60HZ = {'clock': 29000, 'hor': [640, 46, 2, 44], 'ver': [480, 165, 2, 14]}
+
 R46H_MODE = {'clock': 52272, 'hor': [1024, 24, 8, 33], 'ver': [768, 16, 8, 8],
              'hsync_high': False, 'vsync_high': False}
 R46H_WIFI_UV = 3300000
@@ -229,12 +237,23 @@ def panel_to_desc(panel, args):
     if r46h and native_mode and native_mode['hor'][0] == 1024 and native_mode['ver'][0] == 768:
         native_mode = R46H_MODE
         modes = {_mode_fps(R46H_MODE['clock'], R46H_MODE['hor'], R46H_MODE['ver']): R46H_MODE}
+    panel4_factory = None
+    if native_mode and (native_mode['clock'], native_mode['hor'], native_mode['ver']) == PANEL4_FACTORY:
+        panel4_factory = native_mode
+        native_mode = dict(native_mode, **PANEL4_60HZ)
+        log("panel: Panel 4 timings, whose native mode runs at 78.2 Hz: "
+            "59.94 Hz (29 MHz) is the default, the factory mode stays as an extra one")
     if native_mode:
         native_fps = _mode_fps(native_mode['clock'], native_mode['hor'], native_mode['ver'])
         maybe_comment = f" # native fps={float(native_fps):.6f}" if comment else ""
         acc += [_mode_line(native_mode['clock'], native_mode['hor'], native_mode['ver'],
                            native_mode, True) + maybe_comment]
         emitted.append((native_mode['clock'], native_mode['hor'], native_mode['ver']))
+    if panel4_factory:
+        acc += [_mode_line(panel4_factory['clock'], panel4_factory['hor'], panel4_factory['ver'],
+                           panel4_factory, False)
+                + (" # factory 60Hz mode, fps=78.211" if comment else "")]
+        emitted.append((panel4_factory['clock'], panel4_factory['hor'], panel4_factory['ver']))
 
     # Based on vendor modes construct a better set of modes
     # https://tasvideos.org/PlatformFramerates
