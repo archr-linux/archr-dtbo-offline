@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-20.panel4-60hz'
+ARCHR_DTBO_VERSION = '2026-12-21.sd2-100mhz'
 
 
 
@@ -1741,6 +1741,9 @@ def mirror_slot(base_dt, user_dt, overlay, slot_label, base_path,
             args['logger'].info(f"gap[CLOSED] {slot_label}/{name}=<bool>")
 
 
+SD2_SAFE_HZ = 100000000  # the clone boards' stock clock for the second slot
+
+
 def mirror_sd2_clock(base_dt, user_dt, overlay, args):
     """Second card slot (&sdio, ff380000): never faster than the stock DTB.
 
@@ -1767,6 +1770,15 @@ def mirror_sd2_clock(base_dt, user_dt, overlay, args):
         args['logger'].info("gap[NO-VENDOR] sd2-clock: no clock on one side, base default kept")
         return
     vendor_hz, base_hz = vp.data[0], bp.data[0]
+    if 'SD2S' in args.get('flags', []):
+        # #105: an R36S V12 whose stock DTB says 150 MHz but whose slot
+        # retunes, times out and falls to 50 MHz at 150; stable at 100.
+        # The owner opts in; the cap never raises a slower stock clock.
+        hz = min(SD2_SAFE_HZ, vendor_hz, base_hz)
+        sd = add_overlay(overlay, '&sdio')
+        overlay.set_property('max-frequency', hz, path=sd.path + '/__overlay__')
+        args['logger'].info(f"gap[CLOSED] sd2-clock: SD2S, second slot capped at {hz} Hz")
+        return
     if vendor_hz >= base_hz:
         args['logger'].info(f"gap[SAME] sd2-clock: stock {vendor_hz} Hz, base {base_hz} Hz kept")
         return

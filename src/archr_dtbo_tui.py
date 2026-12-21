@@ -117,6 +117,7 @@ T = {
         'q_abs': 'Do A and B do each other\'s job everywhere, RetroArch included?',
         'q_otg': 'Does a Wi-Fi dongle in the USB port not turn on?\n(if the console then vibrates non-stop, answer No next time)',
         'q_wl9': 'R36XX with built-in Wi-Fi that never finds networks?\n(keeps the PMIC\'s LDO9 on at 3.3 V; ONLY for that board: on others LDO9 feeds\nanother part and 3.3 V can damage it)',
+        'q_sd2s': 'Do games on the second card stutter, with the slot dropping to 50 MHz?\n(caps the second card slot at 100 MHz)',
         'q_cpu': 'Does the console not start (light on, screen dark), restart or freeze?\n(uses the safe processor speed, 1296 MHz)',
         'rg351v_note': 'RG351V: only the screen comes from the overlay, so only the rotation is asked.',
         'r36ultra_note': 'R36 Ultra (board GR36-MB): flash the ORIGINAL image (not the clone). On the boot partition: mipi-panel.dtbo in overlays/, then extlinux/extlinux.conf.eeclone over extlinux/extlinux.conf (images up to v3.2.0: get rk3326-gameconsole-eeclone.dtb and extlinux.conf.eeclone at arch-r.io/r36ultra/).',
@@ -222,6 +223,7 @@ T = {
         'q_abs': 'A e B fazem a função um do outro em tudo, até no RetroArch?',
         'q_otg': 'Um adaptador Wi-Fi na porta USB não liga?\n(se o console passar a vibrar sem parar, responda Não da próxima vez)',
         'q_wl9': 'R36XX com Wi-Fi embutido que nunca encontra redes?\n(mantém o LDO9 do PMIC ligado em 3,3 V; SÓ para essa placa: em outras o LDO9\nalimenta outra peça e 3,3 V pode danificá-la)',
+        'q_sd2s': 'Os jogos do 2º cartão travam, com o slot caindo para 50 MHz?\n(limita o 2º slot de cartão a 100 MHz)',
         'q_cpu': 'O console não liga (luz acesa, tela apagada), reinicia ou trava?\n(usa a velocidade segura do processador, 1296 MHz)',
         'rg351v_note': 'RG351V: o overlay leva só a tela, então só a rotação é perguntada.',
         'r36ultra_note': 'R36 Ultra (placa GR36-MB): grave a imagem ORIGINAL (não a clone). Na partição de boot: mipi-panel.dtbo em overlays/, depois extlinux/extlinux.conf.eeclone por cima de extlinux/extlinux.conf (imagens até a v3.2.0: baixe rk3326-gameconsole-eeclone.dtb e extlinux.conf.eeclone em arch-r.io/r36ultra/).',
@@ -327,6 +329,7 @@ T = {
         'q_abs': '¿A y B hacen el trabajo del otro en todo, RetroArch incluido?',
         'q_otg': '¿Un adaptador Wi-Fi en el puerto USB no enciende?\n(si la consola luego vibra sin parar, responde No la próxima vez)',
         'q_wl9': '¿R36XX con Wi-Fi integrado que nunca encuentra redes?\n(mantiene el LDO9 del PMIC encendido a 3,3 V; SOLO para esa placa: en otras el LDO9\nalimenta otra pieza y 3,3 V puede dañarla)',
+        'q_sd2s': '¿Los juegos de la segunda tarjeta se traban y la ranura baja a 50 MHz?\n(limita la segunda ranura de tarjeta a 100 MHz)',
         'q_cpu': '¿La consola no arranca (luz encendida, pantalla negra), se reinicia o se congela?\n(usa la velocidad segura del procesador, 1296 MHz)',
         'rg351v_note': 'RG351V: el overlay lleva solo la pantalla, así que solo se pregunta la rotación.',
         'r36ultra_note': 'R36 Ultra (placa GR36-MB): graba la imagen ORIGINAL (no la clone). En la partición de arranque: mipi-panel.dtbo en overlays/, luego extlinux/extlinux.conf.eeclone sobre extlinux/extlinux.conf (imágenes hasta la v3.2.0: descarga rk3326-gameconsole-eeclone.dtb y extlinux.conf.eeclone en arch-r.io/r36ultra/).',
@@ -432,6 +435,7 @@ T = {
         'q_abs': 'A и B везде меняются ролями, даже в RetroArch?',
         'q_otg': 'Wi-Fi адаптер в порту USB не включается?\n(если консоль потом вибрирует без остановки, в следующий раз ответьте Нет)',
         'q_wl9': 'R36XX со встроенным Wi-Fi, который не находит сети?\n(держит LDO9 PMIC включённым на 3,3 В; ТОЛЬКО для этой платы: на других LDO9\nпитает другую деталь, и 3,3 В может её повредить)',
+        'q_sd2s': 'Игры со второй карты подтормаживают, а слот падает до 50 МГц?\n(ограничивает второй слот карты до 100 МГц)',
         'q_cpu': 'Консоль не запускается (индикатор горит, экран чёрный), перезагружается\nили зависает? (безопасная частота процессора, 1296 МГц)',
         'rg351v_note': 'RG351V: оверлей содержит только экран, поэтому спрашивается только поворот.',
         'r36ultra_note': 'R36 Ultra (плата GR36-MB): запишите образ ORIGINAL (не clone). В загрузочном разделе: mipi-panel.dtbo в overlays/, затем extlinux/extlinux.conf.eeclone поверх extlinux/extlinux.conf (образы до v3.2.0: скачайте rk3326-gameconsole-eeclone.dtb и extlinux.conf.eeclone на arch-r.io/r36ultra/).',
@@ -506,7 +510,7 @@ MODEL_FLAGS = {
 
 
 def build_opts(model, joypad='', rotation='0', lsi=False, rsi=False, hpi=False,
-               srs=False, amp=False, abs_=False, otg=False, wl9=False):
+               srs=False, amp=False, abs_=False, otg=False, wl9=False, sd2s=False):
     """The option string the page sends for the same answers."""
     if model in ('rg351v', 'g350'):
         flag = '-SDRG351V' if model == 'rg351v' else '-SDG350'
@@ -532,6 +536,8 @@ def build_opts(model, joypad='', rotation='0', lsi=False, rsi=False, hpi=False,
         opts += '-OTG'
     if wl9:
         opts += '-WL9'
+    if sd2s:
+        opts += '-SD2S'
     return opts + MODEL_FLAGS[model]
 
 
@@ -925,7 +931,7 @@ def step_options(term, model):
     answers['rotation'] = keys[term.choose([rot[k] for k in keys], default=0)]
     for key, q in (('lsi', 'q_lsi'), ('rsi', 'q_rsi'), ('hpi', 'q_hpi'), ('srs', 'q_srs'),
                    ('amp', 'q_amp'), ('abs_', 'q_abs'), ('otg', 'q_otg'),
-                   ('wl9', 'q_wl9')):
+                   ('wl9', 'q_wl9'), ('sd2s', 'q_sd2s')):
         term.say()
         answers[key] = term.yes_no(term.t(q), False)
     term.say()
