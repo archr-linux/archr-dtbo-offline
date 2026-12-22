@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-21.sd2-100mhz'
+ARCHR_DTBO_VERSION = '2026-12-22.r36h-battery'
 
 
 
@@ -868,6 +868,31 @@ ARCHR_BASE_DTBS = {
     'soysauce': 'rk3326-gameconsole-soysauce.dtb',
     'rgb10x':   'rk3326-powkiddy-rgb10x.dtb',
 }
+
+
+# The RGB10X base keeps the RGB10X pack's OCV table, which on the R36H says
+# 80 % at a 3.89 V rest where its pack measures 57 % (issue #88). The rk817
+# driver re-seeds its counter from that table, so the percentage jumped up in
+# the middle of a discharge and fell fast at the end. This is the curve
+# measured on one R36H: 34 discharge segments, rest voltage corrected with
+# 0.15 ohm, 2428 mAh counted by current.
+R36H_OCV_TABLE = [4190000, 100, 4090000, 95, 4068000, 90, 4046000, 85,
+                  4024000, 80, 4002000, 75, 3976000, 70, 3944000, 65,
+                  3914000, 60, 3874000, 55, 3848000, 50, 3830000, 45,
+                  3804000, 40, 3776000, 35, 3736000, 30, 3688000, 25,
+                  3644000, 20, 3600000, 15, 3556000, 10, 3516000, 5,
+                  3470000, 0]
+R36H_INTERNAL_RESISTANCE = 150000
+
+
+def r36h_battery(overlay, args):
+    """B10X: the R36H pack's OCV table and internal resistance on /battery."""
+    if not boots_rgb10x(args):
+        return
+    bat = add_overlay(overlay, '/battery')
+    bat.set_property('ocv-capacity-table-0', R36H_OCV_TABLE)
+    bat.set_property('factory-internal-resistance-micro-ohms', R36H_INTERNAL_RESISTANCE)
+    args['logger'].info("battery: R36H OCV table (measured, issue #88) over the RGB10X one")
 
 
 def boots_rgb10x(args):
@@ -3195,6 +3220,9 @@ def make_dtbo(dtb_data, args):
     # an "open switch" with no vbus; the per-board vbus subtree (vcc_host
     # regulator or rk817 OTG_SWITCH + extcon) comes from the user's stock DTB.
     mirror_vbus(base_dt, dt, overlay, args)
+
+    # Tier 5b: the R36H battery curve on the RGB10X base (B10X, #88).
+    r36h_battery(overlay, args)
 
     # Tier 6: internal WiFi hardware variants. RK915 also follows the
     # stock DTB, for boards that declare the module without the option.
