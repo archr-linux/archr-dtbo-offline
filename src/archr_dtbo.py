@@ -3007,6 +3007,21 @@ def make_dtbo(dtb_data, args):
 
         force_simple_audio_routing = ('SRs' in args['flags'])
 
+        # SRs cannot apply to a clone whose stock codec gates the external
+        # amplifier (use-ext-amplifier with spk-ctl-gpios, the #35 boards):
+        # the simple card leaves the eeclone base's amplifier node holding
+        # that line while the codec mirror claims it too, the amp probe
+        # fails with -EBUSY and the speaker only crackles (Arch-R#128, XiFan
+        # RF35H). The amplified card is the one that plays there.
+        if force_simple_audio_routing and 'SDCLONE' in args['flags']:
+            gate_codec = _node_or_none(dt, '/i2c@ff180000/pmic@20/codec')
+            if gate_codec is not None \
+                    and gate_codec.exist_property('use-ext-amplifier') \
+                    and gate_codec.exist_property('spk-ctl-gpios'):
+                force_simple_audio_routing = False
+                args['logger'].info("audio: SRs ignored, the stock codec gates the amplifier "
+                                    "(use-ext-amplifier, spk-ctl-gpios): amplified card")
+
         # Detect amplifier GPIO. Direct `spk-con-gpio` on the sound node is
         # the legacy path. Newer R36S clones (post-2025-03-18 batches) wire
         # the amplifier through `rockchip,codec/spk-ctl-gpios` instead, so
