@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-25.codec-gated-amp'
+ARCHR_DTBO_VERSION = '2026-12-27.rf35h-hpi'
 
 
 
@@ -943,6 +943,62 @@ def _prop_or_none(node, name):
         return node.get_property(name) if node else None
     except Exception:
         return None
+
+
+# Audio options a known board needs, pre-selected by the page and by the
+# offline front end when the stock DTB is loaded; the owner can still
+# change them before generating. Keyed on the stock DTB's own name (model
+# or compatible), never on the audio wiring alone: the R36S-V12 clone of
+# issue #35 has the same codec gate (use-ext-amplifier, spk-ctl-gpios
+# GPIO3_A7) and the same hp-det line and does not need these options.
+# 'hpdet' is the stock headphone-detect line the choice was confirmed
+# with; a board of the same name wired another way gets no preset.
+#
+# XiFan RF35H (Arch-R#128): with HPi alone, no SRs, the speaker and the
+# headphones both play and switch on plug. SRs leaves GPIO3_A7 claimed
+# twice (speaker silent); without HPi the sound stays on the headphones.
+BOARD_AUDIO_DEFAULTS = [
+    {
+        'board': 'XiFan RF35H',
+        'issue': 128,
+        'model': 'XiFan RF35H',
+        'compatible': 'rockchip,rk3326-rf35h-linux',
+        'hpdet': ('gpio2', 22, 1),
+        'flags': {'HPi': True, 'SRs': False, 'AMP': False},
+    },
+]
+
+
+def board_defaults(dtb_data):
+    """The BOARD_AUDIO_DEFAULTS entry for a stock DTB, as
+    {'board', 'issue', 'flags'}, or None (unknown board, or not a DTB).
+    Only ever narrows to a listed board; every other board keeps the
+    plain defaults."""
+    try:
+        dt = fdt.parse_dtb(dtb_data)
+        root = dt.get_node('/')
+    except Exception:
+        return None
+    model = _prop_or_none(root, 'model')
+    model = model.value if isinstance(model, fdt.PropStrings) else None
+    compat = _prop_or_none(root, 'compatible')
+    compat = list(compat.data) if isinstance(compat, fdt.PropStrings) else []
+    symbols = _node_or_none(dt, '/__symbols__')
+    hpdet = None
+    if symbols is not None:
+        for path, name in _HPDET_SOURCES:
+            node = _node_or_none(dt, path)
+            if _prop_or_none(node, name) is not None:
+                hpdet = _gpio_prop_signature(dt, symbols, node, name)
+                break
+    for entry in BOARD_AUDIO_DEFAULTS:
+        if model != entry['model'] and entry['compatible'] not in compat:
+            continue
+        if hpdet != entry['hpdet']:
+            continue
+        return {'board': entry['board'], 'issue': entry['issue'],
+                'flags': dict(entry['flags'])}
+    return None
 
 
 def _prop_payload(prop):
@@ -3007,20 +3063,16 @@ def make_dtbo(dtb_data, args):
 
         force_simple_audio_routing = ('SRs' in args['flags'])
 
-        # SRs cannot apply to a clone whose stock codec gates the external
-        # amplifier (use-ext-amplifier with spk-ctl-gpios, the #35 boards):
-        # the simple card leaves the eeclone base's amplifier node holding
-        # that line while the codec mirror claims it too, the amp probe
-        # fails with -EBUSY and the speaker only crackles (Arch-R#128, XiFan
-        # RF35H). The amplified card is the one that plays there.
-        if force_simple_audio_routing and 'SDCLONE' in args['flags']:
-            gate_codec = _node_or_none(dt, '/i2c@ff180000/pmic@20/codec')
-            if gate_codec is not None \
-                    and gate_codec.exist_property('use-ext-amplifier') \
-                    and gate_codec.exist_property('spk-ctl-gpios'):
-                force_simple_audio_routing = False
-                args['logger'].info("audio: SRs ignored, the stock codec gates the amplifier "
-                                    "(use-ext-amplifier, spk-ctl-gpios): amplified card")
+        # A board with known audio options (BOARD_AUDIO_DEFAULTS) generated
+        # with other ones: say so, for the log a report carries.
+        known = board_defaults(dtb_data)
+        if known is not None:
+            want = sorted(f for f, on in known['flags'].items() if on)
+            off = [f + (' off' if on else ' on') for f, on in sorted(known['flags'].items())
+                   if on != (f in args['flags'])]
+            args['logger'].info(f"audio: {known['board']} (#{known['issue']}) plays with "
+                                f"{'+'.join(want) or 'no audio option'}"
+                                + (f"; this overlay has {', '.join(off)}" if off else ""))
 
         # Detect amplifier GPIO. Direct `spk-con-gpio` on the sound node is
         # the legacy path. Newer R36S clones (post-2025-03-18 batches) wire

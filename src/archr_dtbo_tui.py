@@ -121,6 +121,7 @@ T = {
         'q_cpu': 'Does the console not start (light on, screen dark), restart or freeze?\n(uses the safe processor speed, 1296 MHz)',
         'rg351v_note': 'RG351V: only the screen comes from the overlay, so only the rotation is asked.',
         'r36ultra_note': 'R36 Ultra (board GR36-MB): flash the ORIGINAL image (not the clone). On the boot partition: mipi-panel.dtbo in overlays/, then extlinux/extlinux.conf.eeclone over extlinux/extlinux.conf (images up to v3.2.0: get rk3326-gameconsole-eeclone.dtb and extlinux.conf.eeclone at arch-r.io/r36ultra/).',
+        'board_audio': '{board} recognized: the headphone detection is inverted (HPi) and the\nother audio options are off, the setting that plays both the speaker and\nthe headphones on this board. The standard settings use it.',
         'cpu_suggest': 'This screen (R45H/R46H) is known to freeze above 1296 MHz, so the safe processor speed was chosen. You can change it in the review below.',
         'soysauce_note': 'R36S Soysauce: if you flash with balenaEtcher, Rufus or any tool other than the Arch R Flasher, also copy extlinux/extlinux.conf.soysauce over extlinux/extlinux.conf on the boot partition. Without it the console starts with the R36S device tree and the screen stays black. The Flasher does this for you.',
         'g350_note': 'BatleXP G350: flash the CLONE image. The overlay carries only the screen; in the boot partition copy extlinux/extlinux.conf.g350 over extlinux/extlinux.conf (images before 20261207: get rk3326-batlexp-g350.dtb and extlinux.conf.g350 at arch-r.io/g350/). Only the rotation is asked.',
@@ -227,6 +228,7 @@ T = {
         'q_cpu': 'O console não liga (luz acesa, tela apagada), reinicia ou trava?\n(usa a velocidade segura do processador, 1296 MHz)',
         'rg351v_note': 'RG351V: o overlay leva só a tela, então só a rotação é perguntada.',
         'r36ultra_note': 'R36 Ultra (placa GR36-MB): grave a imagem ORIGINAL (não a clone). Na partição de boot: mipi-panel.dtbo em overlays/, depois extlinux/extlinux.conf.eeclone por cima de extlinux/extlinux.conf (imagens até a v3.2.0: baixe rk3326-gameconsole-eeclone.dtb e extlinux.conf.eeclone em arch-r.io/r36ultra/).',
+        'board_audio': '{board} reconhecido: a detecção de fone vai invertida (HPi) e as outras\nopções de áudio desligadas, o ajuste que faz tocar o alto-falante e o fone\nnesta placa. As configurações padrão já usam isso.',
         'cpu_suggest': 'Esta tela (R45H/R46H) costuma travar acima de 1296 MHz, então a velocidade segura do processador foi escolhida. Você pode trocar na revisão abaixo.',
         'soysauce_note': 'R36S Soysauce: se gravar com o balenaEtcher, o Rufus ou outro programa que não seja o Arch R Flasher, copie também extlinux/extlinux.conf.soysauce por cima de extlinux/extlinux.conf na partição de boot. Sem isso o console liga com o device tree do R36S e a tela fica preta. O Flasher faz isso sozinho.',
         'g350_note': 'BatleXP G350: grave a imagem CLONE. O overlay leva só a tela; na partição de boot copie extlinux/extlinux.conf.g350 por cima de extlinux/extlinux.conf (imagens antes de 20261207: baixe rk3326-batlexp-g350.dtb e extlinux.conf.g350 em arch-r.io/g350/). Só a rotação é perguntada.',
@@ -333,6 +335,7 @@ T = {
         'q_cpu': '¿La consola no arranca (luz encendida, pantalla negra), se reinicia o se congela?\n(usa la velocidad segura del procesador, 1296 MHz)',
         'rg351v_note': 'RG351V: el overlay lleva solo la pantalla, así que solo se pregunta la rotación.',
         'r36ultra_note': 'R36 Ultra (placa GR36-MB): graba la imagen ORIGINAL (no la clone). En la partición de arranque: mipi-panel.dtbo en overlays/, luego extlinux/extlinux.conf.eeclone sobre extlinux/extlinux.conf (imágenes hasta la v3.2.0: descarga rk3326-gameconsole-eeclone.dtb y extlinux.conf.eeclone en arch-r.io/r36ultra/).',
+        'board_audio': '{board} reconocido: la detección de auriculares va invertida (HPi) y las\notras opciones de audio apagadas, el ajuste con el que suenan el altavoz y\nlos auriculares en esta placa. Los ajustes estándar ya lo usan.',
         'cpu_suggest': 'Esta pantalla (R45H/R46H) suele congelarse por encima de 1296 MHz, así que se eligió la velocidad segura del procesador. Puedes cambiarla en la revisión de abajo.',
         'soysauce_note': 'R36S Soysauce: si grabas con balenaEtcher, Rufus u otro programa que no sea el Arch R Flasher, copia también extlinux/extlinux.conf.soysauce sobre extlinux/extlinux.conf en la partición de arranque. Sin eso la consola arranca con el device tree del R36S y la pantalla queda negra. El Flasher lo hace por ti.',
         'g350_note': 'BatleXP G350: graba la imagen CLONE. El overlay lleva solo la pantalla; en la partición de arranque copia extlinux/extlinux.conf.g350 sobre extlinux/extlinux.conf (imágenes antes de 20261207: descarga rk3326-batlexp-g350.dtb y extlinux.conf.g350 en arch-r.io/g350/). Solo se pregunta la rotación.',
@@ -439,6 +442,7 @@ T = {
         'q_cpu': 'Консоль не запускается (индикатор горит, экран чёрный), перезагружается\nили зависает? (безопасная частота процессора, 1296 МГц)',
         'rg351v_note': 'RG351V: оверлей содержит только экран, поэтому спрашивается только поворот.',
         'r36ultra_note': 'R36 Ultra (плата GR36-MB): запишите образ ORIGINAL (не clone). В загрузочном разделе: mipi-panel.dtbo в overlays/, затем extlinux/extlinux.conf.eeclone поверх extlinux/extlinux.conf (образы до v3.2.0: скачайте rk3326-gameconsole-eeclone.dtb и extlinux.conf.eeclone на arch-r.io/r36ultra/).',
+        'board_audio': 'Распознана плата {board}: определение наушников инвертировано (HPi), другие\nаудиоопции выключены; с этим на этой плате играют и динамик, и наушники.\nСтандартные настройки уже это используют.',
         'cpu_suggest': 'Этот экран (R45H/R46H) обычно зависает выше 1296 МГц, поэтому выбрана безопасная частота процессора. Её можно изменить в проверке ниже.',
         'soysauce_note': 'R36S Soysauce: если вы записываете через balenaEtcher, Rufus или другую программу, а не Arch R Flasher, также скопируйте extlinux/extlinux.conf.soysauce поверх extlinux/extlinux.conf в загрузочном разделе. Без этого консоль запускается с device tree R36S и экран остаётся чёрным. Flasher делает это сам.',
         'g350_note': 'BatleXP G350: запишите образ CLONE. Оверлей содержит только экран; в загрузочном разделе скопируйте extlinux/extlinux.conf.g350 поверх extlinux/extlinux.conf (образы до 20261207: скачайте rk3326-batlexp-g350.dtb и extlinux.conf.g350 на arch-r.io/g350/). Спрашивается только поворот.',
@@ -905,12 +909,31 @@ def step_model(term):
     return MODELS[term.choose([names[m] for m in MODELS])]
 
 
-def step_options(term, model):
-    """The answers, as keyword arguments of build_opts(), plus safe_cpu."""
+# board_defaults() flag -> build_opts() keyword.
+_PRESET_KEYS = {'HPi': 'hpi', 'SRs': 'srs', 'AMP': 'amp'}
+
+
+def board_preset(engine, data):
+    """(board name, build_opts() keywords) for a stock DTB whose audio
+    options the engine knows (issue #128), as the page pre-selects them;
+    (None, {}) for any other board."""
+    found = getattr(engine, 'board_defaults', lambda _d: None)(data)
+    if not found:
+        return None, {}
+    return found['board'], {_PRESET_KEYS[f]: on for f, on in found['flags'].items()
+                            if f in _PRESET_KEYS}
+
+
+def step_options(term, model, preset=None, board=None):
+    """The answers, as keyword arguments of build_opts(), plus safe_cpu.
+    preset: answers a known board starts from (board_preset())."""
     term.title(term.t('step', n=3) + ' - ' + term.t('s3'))
-    answers = {}
+    preset = dict(preset or {})
+    answers = dict(preset)
     if model in ('rg351v', 'g350', 'soysauce', 'r36ultra'):
         term.say(term.t(model + '_note'))
+    if preset and model not in ('rg351v', 'g350'):
+        term.say(term.t('board_audio', board=board))
     if term.yes_no(term.t('s3_default'), True):
         return answers, False
     term.say(term.t('s3_help'))
@@ -933,7 +956,7 @@ def step_options(term, model):
                    ('amp', 'q_amp'), ('abs_', 'q_abs'), ('otg', 'q_otg'),
                    ('wl9', 'q_wl9'), ('sd2s', 'q_sd2s')):
         term.say()
-        answers[key] = term.yes_no(term.t(q), False)
+        answers[key] = term.yes_no(term.t(q), preset.get(key, False))
     term.say()
     safe = term.yes_no(term.t('q_cpu'), False)
     return answers, safe
@@ -1073,15 +1096,16 @@ def wizard(term, out_dir, preset_file=None, interactive_open=True):
     while True:
         path = step_file(term, preset)
         preset = None
+        with open(path, 'rb') as f:
+            data = f.read()
         model = step_model(term)
-        answers, safe = step_options(term, model)
+        board, audio = board_preset(engine, data)
+        answers, safe = step_options(term, model, audio, board)
         opts = build_opts(model, **answers)
         keep = {'cpu-opp'} | ({'cpu-safe'} if safe else set())
 
         term.title(term.t('step', n=4) + ' - ' + term.t('s4'))
         term.say(term.t('working'))
-        with open(path, 'rb') as f:
-            data = f.read()
         header = (f'{TUI_NAME}\nengine {version}\nfile {path}\nmodel {model}\n'
                   f'flags {opts or "(none)"}\n')
         try:
