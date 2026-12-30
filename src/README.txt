@@ -89,6 +89,9 @@ COMMAND LINE (FOR THOSE WHO WANT IT)
     OTG   R36S: a Wi-Fi dongle does not turn on in the USB port
     WL9   R36XX: the built-in Wi-Fi never finds networks (LDO9 on at 3.3 V;
           only on that board, on others LDO9 feeds a part that 3.3 V can damage)
+    SD2S  games on the second card stutter, the slot drops to 50 MHz
+    CCK   the screen shows a duplicated or shifted picture (continuous DSI
+          clock; some R36S Clone V20 boards)
   For example: python3 archr_dtbo.py rk3326-r36s-linux.dtb SRs-SDCLONE
 
   When your DTB differs from the ArchR base (LED pins, stick range...), the

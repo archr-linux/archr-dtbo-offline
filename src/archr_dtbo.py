@@ -12,7 +12,7 @@ from fractions import Fraction
 # build the browser is actually running. If you see an older value than
 # the one shipped in main, the browser cached an old archr_dtbo.py and
 # a hard refresh (Ctrl+F5) is needed.
-ARCHR_DTBO_VERSION = '2026-12-27.rf35h-hpi'
+ARCHR_DTBO_VERSION = '2026-12-30.cck'
 
 
 
@@ -153,10 +153,19 @@ def panel_to_desc(panel, args):
     # flags carry it too. Vendor DTBs say 0xa03 for a BSP 4.4 kernel; we
     # have no hardware result for that value under mainline dw-mipi-dsi,
     # so dropping the bit would be an untested change for every board.
+    #
+    # CCK (issue #136) leaves it out: an R36S Clone V20 (PCB 2025-05-18,
+    # batch 2552) shows a duplicated, shifted picture with it and a correct
+    # one with continuous clock (the reporter's kernel parameter
+    # panel_generic_dsi.force_continuous_clock=1, mode e03 -> a03).
     r46h = is_r46h_panel(panel)
     if r46h:
         log("panel: R45H/R46H controller (init ee01 ea07 eb12): continuous clock, "
             "AURKNIX timing, init in video mode")
+    elif 'CCK' in args['flags']:
+        flags &= ~0x0400
+        log(f"panel: continuous DSI clock (CCK): flags=0x{flags:x}, "
+            "MIPI_DSI_CLOCK_NON_CONTINUOUS left out")
     else:
         flags |= 0x0400
 
@@ -953,6 +962,8 @@ def _prop_or_none(node, name):
 # GPIO3_A7) and the same hp-det line and does not need these options.
 # 'hpdet' is the stock headphone-detect line the choice was confirmed
 # with; a board of the same name wired another way gets no preset.
+# 'flags' may also name CCK (continuous DSI clock, issue #136): the page
+# and the offline front end pre-select it like the audio options.
 #
 # XiFan RF35H (Arch-R#128): with HPi alone, no SRs, the speaker and the
 # headphones both play and switch on plug. SRs leaves GPIO3_A7 claimed
